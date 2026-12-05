@@ -2,7 +2,7 @@
 .build/
 
 # 成果物 (build_app.sh で再生成される)
-WindowResizeHUD.app/
+Sunpo.app/
 
 # macOS / Finder
 .DS_Store

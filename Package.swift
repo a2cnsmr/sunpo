@@ -2,14 +2,14 @@
 import PackageDescription
 
 let package = Package(
-    name: "WindowResizeHUD",
+    name: "Sunpo",
     platforms: [
         .macOS(.v13)
     ],
     targets: [
         .executableTarget(
-            name: "WindowResizeHUD",
-            path: "Sources/WindowResizeHUD"
+            name: "Sunpo",
+            path: "Sources/Sunpo"
         )
     ]
 )

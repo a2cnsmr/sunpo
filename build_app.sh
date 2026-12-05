@@ -1,17 +1,17 @@
 #!/bin/bash
-# Mac上で実行すると WindowResizeHUD.app を組み立てます。
+# Mac上で実行すると Sunpo.app を組み立てます。
 set -euo pipefail
 cd "$(dirname "$0")"
 
 echo "ビルド中..."
 swift build -c release
 
-APP="WindowResizeHUD.app"
-BIN=".build/release/WindowResizeHUD"
+APP="Sunpo.app"
+BIN=".build/release/Sunpo"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN" "$APP/Contents/MacOS/WindowResizeHUD"
+cp "$BIN" "$APP/Contents/MacOS/Sunpo"
 
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -19,17 +19,17 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>WindowResizeHUD</string>
+    <string>Sunpo</string>
     <key>CFBundleDisplayName</key>
-    <string>Window Resize HUD</string>
+    <string>Sunpo</string>
     <key>CFBundleIdentifier</key>
-    <string>local.windowresizehud.app</string>
+    <string>local.sunpo.app</string>
     <key>CFBundleVersion</key>
     <string>1</string>
     <key>CFBundleShortVersionString</key>
     <string>0.1.0</string>
     <key>CFBundleExecutable</key>
-    <string>WindowResizeHUD</string>
+    <string>Sunpo</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>NSHumanReadableCopyright</key>

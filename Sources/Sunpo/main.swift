@@ -1,4 +1,4 @@
-// WindowResizeHUD
+// Sunpo
 //
 // 他のアプリのウインドウをマウスでリサイズするときに、
 // ウインドウ全体を矩形で囲み、カーソルの近くにサイズ (幅 × 高さ) を表示する
@@ -332,9 +332,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func setupStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "rectangle.dashed", accessibilityDescription: "Window Resize HUD")
+        item.button?.image = NSImage(systemSymbolName: "rectangle.dashed", accessibilityDescription: "Sunpo")
         let menu = NSMenu()
-        let aboutItem = NSMenuItem(title: "Window Resize HUD について", action: #selector(showAbout), keyEquivalent: "")
+        let aboutItem = NSMenuItem(title: "Sunpo について", action: #selector(showAbout), keyEquivalent: "")
         aboutItem.target = self
         menu.addItem(aboutItem)
         menu.addItem(NSMenuItem.separator())

@@ -1,4 +1,4 @@
-# WindowResizeHUD
+# Sunpo
 
 Macのユーティリティ。**他のアプリのウインドウをマウスでリサイズしている間**、ウインドウ全体を矩形で囲み、カーソルの近くに現在のサイズ (幅 × 高さ、pt) を表示します。
 
@@ -25,10 +25,10 @@ Macのユーティリティ。**他のアプリのウインドウをマウスで
 
 ```bash
 bash build_app.sh
-open WindowResizeHUD.app
+open Sunpo.app
 ```
 
-- `WindowResizeHUD.app` が生成されます (SwiftPMでビルドし、アプリバンドルにまとめます)。
+- `Sunpo.app` が生成されます (SwiftPMでビルドし、アプリバンドルにまとめます)。
 - 起動すればそのまま使えます。アクセシビリティ許可などの設定は不要です (マウス操作の監視とウインドウ矩形の取得には許可が要らないため)。
 
 ## 署名について (任意)
@@ -67,7 +67,7 @@ security find-identity -v -p codesigning
 
 ## ファイル構成
 
-- `Sources/WindowResizeHUD/main.swift` — 本体 (単一ファイル)
+- `Sources/Sunpo/main.swift` — 本体 (単一ファイル)
 - `Package.swift` — SwiftPM定義
 - `build_app.sh` — ビルド＆アプリ化スクリプト (アイコン埋め込み・署名つき)
 - `AppIcon.iconset` / `AppIcon-1024.png` / `make_icon.py` — アイコン素材と生成スクリプト
