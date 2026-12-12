@@ -3,11 +3,18 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-echo "ビルド中..."
-swift build -c release
-
 APP="Sunpo.app"
-BIN=".build/release/Sunpo"
+# UNIVERSAL=1 のときは Apple Silicon と Intel の両方で動くバイナリを作る (配布用。Xcode が必要)
+if [ "${UNIVERSAL:-}" = "1" ]; then
+    echo "ビルド中 (ユニバーサル: arm64 + x86_64)..."
+    swift build -c release --arch arm64 --arch x86_64
+    # 出力先は Swift のバージョンで変わるので、swift build に聞く
+    BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/Sunpo"
+else
+    echo "ビルド中..."
+    swift build -c release
+    BIN=".build/release/Sunpo"
+fi
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
