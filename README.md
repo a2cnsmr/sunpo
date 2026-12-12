@@ -1,5 +1,8 @@
 # Sunpo
 
+[![release](https://img.shields.io/github/v/release/a2cnsmr/sunpo?label=release)](https://github.com/a2cnsmr/sunpo/releases/latest)
+![macOS](https://img.shields.io/badge/macOS-13%2B-black?logo=apple)
+
 Macのユーティリティ。**他のアプリのウインドウをマウスでリサイズしている間**、ウインドウ全体を矩形で囲み、カーソルの近くに現在のサイズ (幅 × 高さ、pt) を表示します。
 
 ## 動作イメージ
@@ -17,7 +20,6 @@ Macのユーティリティ。**他のアプリのウインドウをマウスで
 - macOS 13 以降
 - Xcode 15 以降、または Command Line Tools (Swift 5.9 以上)
   - Command Line Tools は `xcode-select --install` でインストールできます
-- (アイコンを描き直す場合のみ) Python 3 と Pillow (`pip3 install Pillow`)
 
 外部ライブラリには依存していません。
 
@@ -30,6 +32,8 @@ open Sunpo.app
 
 - `Sunpo.app` が生成されます (SwiftPMでビルドし、アプリバンドルにまとめます)。
 - 起動すればそのまま使えます。アクセシビリティ許可などの設定は不要です (マウス操作の監視とウインドウ矩形の取得には許可が要らないため)。
+
+新しい版が出ているかは、メニューバーの Sunpo のアイコン →「アップデートを確認…」で確かめられます (選んだ時だけ GitHub に問い合わせます。自動では確認しません)。
 
 ## 署名について (任意)
 
@@ -67,10 +71,21 @@ security find-identity -v -p codesigning
 
 ## ファイル構成
 
-- `Sources/Sunpo/main.swift` — 本体 (単一ファイル)
+- `Sources/Sunpo/main.swift` — 本体
+- `Sources/Sunpo/UpdateCheck.swift` — アップデートの確認 (GitHub の最新の正式版と比べる)
 - `Package.swift` — SwiftPM定義
 - `build_app.sh` — ビルド＆アプリ化スクリプト (アイコン埋め込み・署名つき)
-- `AppIcon.iconset` / `AppIcon-1024.png` / `make_icon.py` — アイコン素材と生成スクリプト
+- `AppIcon-1024.png` — アイコンの元画像 (1024 × 1024)
+- `AppIcon.iconset` — 元画像から作った各サイズのアイコン (`build_app.sh` が `.icns` にして組み込む)
+
+アイコンを差し替えたときは、`AppIcon-1024.png` を置き換えてから次のコマンドで `AppIcon.iconset` を作り直します。
+
+```bash
+for spec in 16:16x16 32:16x16@2x 32:32x32 64:32x32@2x 128:128x128 256:128x128@2x \
+            256:256x256 512:256x256@2x 512:512x512 1024:512x512@2x; do
+    sips -z "${spec%%:*}" "${spec%%:*}" AppIcon-1024.png --out "AppIcon.iconset/icon_${spec#*:}.png"
+done
+```
 
 ## 免責事項
 このソフトウェアは現状のまま提供され、明示／黙示を問わず一切の保証はありません。
