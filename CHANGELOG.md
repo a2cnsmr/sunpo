@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/a2cnsmr/sunpo/compare/v0.2.0...v0.3.0) (2026-12-27)
+
+
+### 新機能
+
+* サイズをウインドウの中央に表示し、名称とアスペクト比を加える ([#6](https://github.com/a2cnsmr/sunpo/issues/6)) ([35b01d5](https://github.com/a2cnsmr/sunpo/commit/35b01d5f402569f90aa3f76cc8f579e53906e3ba))
+
 ## [0.2.0](https://github.com/a2cnsmr/sunpo/compare/v0.1.0...v0.2.0) (2026-12-12)
 
 
