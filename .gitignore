@@ -3,6 +3,7 @@
 
 # 成果物 (build_app.sh で再生成される)
 Sunpo.app/
+build/
 
 # macOS / Finder
 .DS_Store

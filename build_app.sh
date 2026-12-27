@@ -1,9 +1,18 @@
 #!/bin/bash
 # Mac上で実行すると Sunpo.app を組み立てます。
+#   bash build_app.sh       # 通常版の Sunpo.app
+#   bash build_app.sh dev   # 開発時の動作確認用の build/Sunpo_dev.app
 set -euo pipefail
 cd "$(dirname "$0")"
 
+NAME="Sunpo"
 APP="Sunpo.app"
+for arg in "$@"; do
+    case "$arg" in
+        dev) NAME="Sunpo_dev"; APP="build/Sunpo_dev.app" ;;
+        *) echo "不明な引数: $arg (使えるのは dev)" >&2; exit 1 ;;
+    esac
+done
 # UNIVERSAL=1 のときは Apple Silicon と Intel の両方で動くバイナリを作る (配布用。Xcode が必要)
 if [ "${UNIVERSAL:-}" = "1" ]; then
     echo "ビルド中 (ユニバーサル: arm64 + x86_64)..."
@@ -22,6 +31,14 @@ cp "$BIN" "$APP/Contents/MacOS/Sunpo"
 
 # Info.plist は Resources/Info.plist が正本 (バージョンは release-please が更新する)
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+if [ "$NAME" = "Sunpo_dev" ]; then
+    # 通常版とは別のアプリとして扱われるように、コピーした側の識別子と名前を変える
+    /usr/libexec/PlistBuddy \
+        -c "Set :CFBundleIdentifier local.sunpo.app.dev" \
+        -c "Set :CFBundleName $NAME" \
+        -c "Set :CFBundleDisplayName $NAME" \
+        "$APP/Contents/Info.plist"
+fi
 
 # アイコン (AppIcon.iconset があれば .icns 化して組み込む)
 if [ -d "AppIcon.iconset" ] && command -v iconutil >/dev/null 2>&1; then
@@ -53,3 +70,6 @@ echo ""
 echo "完成: $APP"
 echo "起動: open $APP"
 echo "(アクセシビリティ許可などの設定は不要です)"
+if [ "$NAME" = "Sunpo_dev" ]; then
+    echo "通常版の Sunpo は終了してから起動してください (両方がサイズを表示します)"
+fi
