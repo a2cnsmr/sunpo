@@ -60,6 +60,14 @@ let namedSizes: [NamedSize] = [
     NamedSize(5120, 2160, "5K2K", ratio: "21:9"),
     NamedSize(5120, 2880, "5K"),
     NamedSize(7680, 4320, "8K UHD"),
+
+    // 往年のパソコンの画面モード
+    NamedSize(640, 400, "PC-9801"),
+    NamedSize(1120, 750, "PC-9801(High)"),
+    NamedSize(768, 512, "X68k"),
+    NamedSize(512, 512, "X68k"),
+    NamedSize(512, 256, "X68k"),
+    NamedSize(256, 256, "X68k"),
 ]
 
 /// アスペクト比。約分して小さな整数になれば「4:3」、ならなければ「1.30:1」(縦長は「1:1.30」) の形で返す

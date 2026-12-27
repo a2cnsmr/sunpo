@@ -189,8 +189,8 @@ final class OverlayController {
     private let view = OverlayView()
     /// ラベルを表示するための余白 (対象ウインドウの周囲にこの分だけ広げる)
     /// ウインドウがラベルより小さいときや、画面の端に寄せたラベルがウインドウの外に
-    /// 出るときのために、ラベルの幅 (最大で約130pt) が収まる広さにする
-    private let margin: CGFloat = 160
+    /// 出るときのために、ラベルの幅 (最大で約170pt) が収まる広さにする
+    private let margin: CGFloat = 200
 
     private func obtainWindow() -> NSWindow {
         if let window { return window }
