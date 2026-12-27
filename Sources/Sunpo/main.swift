@@ -1,12 +1,13 @@
 // Sunpo
 //
 // 他のアプリのウインドウをマウスでリサイズするときに、
-// ウインドウ全体を矩形で囲み、カーソルの近くにサイズ (幅 × 高さ) を表示する
+// ウインドウ全体を矩形で囲み、その中央にサイズ (幅 × 高さ) と、
+// サイズの名称 (VGA、WQHD など)・アスペクト比を表示する
 // メニューバー常駐ユーティリティ。
 //
 // 仕組み:
 //  - CGWindowList で画面上のウインドウ一覧 (位置と大きさ) を取得する
-//  - ウインドウの縁 (約6pt以内、外側含む) でドラッグが始まったら、そのウインドウを
+//  - ウインドウの縁 (約6pt以内、外側含む。角は丸みがあるので内側24pt以内) でドラッグが始まったら、そのウインドウを
 //    リサイズ候補として記録する。候補の探索は、カーソルを含む一番手前のウインドウで
 //    打ち切る (背面ウインドウの誤検出防止)
 //  - 押下時点のサイズを覚えておき、実際にサイズが変わった時点で初めてオーバーレイを
@@ -19,7 +20,7 @@
 //  - マウスボタンを離したらオーバーレイを消す
 //
 // 注意: 他アプリのウインドウの「リサイズ開始/終了」を知らせる公式APIはないため、
-// マウスの押下/ドラッグ/解放とウインドウ矩形の変化から推定している。
+// マウスの押下/解放とウインドウ矩形の変化から推定している。
 // マウスイベントのグローバル監視とウインドウ矩形の取得には「アクセシビリティ」
 // 許可は不要 (2026-11-22、許可オフの状態で動作することを実機確認済み)。
 // 許可が必要になるのはキーイベントの監視などに限られる。
@@ -95,10 +96,17 @@ func window(withID id: CGWindowID) -> WindowInfo? {
     return WindowInfo(id: id, bounds: bounds, ownerPID: pid.int32Value)
 }
 
-/// カーソルがウインドウの縁 (外側/内側 tolerance 以内) にあるか
-func isNearEdge(cgPoint point: CGPoint, of rect: CGRect, tolerance: CGFloat = 6) -> Bool {
+/// カーソルがウインドウの縁 (外側/内側 tolerance 以内) にあるか。
+/// ウインドウの角は丸く、macOS は丸みに沿って四角形の頂点より内側でもリサイズを受け付けるため、
+/// 角だけは縦横どちらの辺からも内側 cornerTolerance 以内なら縁とみなす
+func isNearEdge(
+    cgPoint point: CGPoint, of rect: CGRect, tolerance: CGFloat = 6, cornerTolerance: CGFloat = 24
+) -> Bool {
     let outer = rect.insetBy(dx: -tolerance, dy: -tolerance)
     guard outer.contains(point) else { return false }
+    let nearVertical = min(point.x - rect.minX, rect.maxX - point.x) <= cornerTolerance
+    let nearHorizontal = min(point.y - rect.minY, rect.maxY - point.y) <= cornerTolerance
+    if nearVertical && nearHorizontal { return true }
     let inner = rect.insetBy(dx: tolerance, dy: tolerance)
     // 縁の帯の中にいる = 外側の矩形には入るが、内側の矩形には入らない
     return !inner.contains(point) || rect.width <= tolerance * 2 || rect.height <= tolerance * 2
@@ -109,8 +117,6 @@ func isNearEdge(cgPoint point: CGPoint, of rect: CGRect, tolerance: CGFloat = 6)
 final class OverlayView: NSView {
     /// 囲みたいウインドウの矩形 (AppKitのスクリーン座標)
     var targetRectScreen: NSRect?
-    /// カーソル位置 (AppKitのスクリーン座標)
-    var mouseScreen: NSPoint = .zero
     /// オーバーレイウインドウの原点 (スクリーン座標)。描画時にローカル座標へ変換する
     var windowOrigin: NSPoint = .zero
     var sizeText: String = ""
@@ -137,29 +143,33 @@ final class OverlayView: NSView {
 
         guard !sizeText.isEmpty else { return }
 
-        // カーソル近くにサイズを表示
+        // ウインドウの中央にサイズと名称・アスペクト比を表示 (2行、中央揃え)
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .center
         let attributes: [NSAttributedString.Key: Any] = [
             .font: NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .semibold),
             .foregroundColor: NSColor.white,
+            .paragraphStyle: paragraph,
         ]
-        let textSize = sizeText.size(withAttributes: attributes)
+        let measured = sizeText.size(withAttributes: attributes)
+        let textSize = NSSize(width: ceil(measured.width), height: ceil(measured.height))
         let padding: CGFloat = 8
         let labelSize = NSSize(width: textSize.width + padding * 2, height: textSize.height + padding * 2)
 
-        let mouse = NSPoint(x: mouseScreen.x - windowOrigin.x, y: mouseScreen.y - windowOrigin.y)
-        var origin = NSPoint(x: mouse.x + 16, y: mouse.y + 16)
+        var origin = NSPoint(x: rect.midX - labelSize.width / 2, y: rect.midY - labelSize.height / 2)
 
-        // ラベルは「カーソルのある画面」の内側に収める
-        // (全画面のunion基準だと、どの画面にも映らない位置に出ることがある)
+        // ウインドウが画面からはみ出していてもラベルが見えるように、
+        // 「ウインドウの中央がある画面」(なければ最も広く重なっている画面) の内側に収める
         var clampRect = bounds
-        if let screen = NSScreen.screens.first(where: { $0.frame.contains(mouseScreen) }) {
-            let s = NSRect(
-                x: screen.frame.minX - windowOrigin.x,
-                y: screen.frame.minY - windowOrigin.y,
-                width: screen.frame.width,
-                height: screen.frame.height
-            )
-            let inter = bounds.intersection(s)
+        let center = NSPoint(x: target.midX, y: target.midY)
+        func overlapArea(_ screen: NSScreen) -> CGFloat {
+            let overlap = screen.frame.intersection(target)
+            return overlap.width * overlap.height
+        }
+        let screens = NSScreen.screens
+        if let screen = screens.first(where: { $0.frame.contains(center) })
+            ?? screens.max(by: { overlapArea($0) < overlapArea($1) }) {
+            let inter = bounds.intersection(screen.frame.offsetBy(dx: -windowOrigin.x, dy: -windowOrigin.y))
             if !inter.isNull { clampRect = inter }
         }
         origin.x = min(max(origin.x, clampRect.minX + 2), clampRect.maxX - labelSize.width - 2)
@@ -170,7 +180,7 @@ final class OverlayView: NSView {
         NSColor.black.withAlphaComponent(0.78).setFill()
         bg.fill()
 
-        sizeText.draw(at: NSPoint(x: labelRect.minX + padding, y: labelRect.minY + padding), withAttributes: attributes)
+        sizeText.draw(in: labelRect.insetBy(dx: padding, dy: padding), withAttributes: attributes)
     }
 }
 
@@ -178,8 +188,9 @@ final class OverlayController {
     private var window: NSWindow?
     private let view = OverlayView()
     /// ラベルを表示するための余白 (対象ウインドウの周囲にこの分だけ広げる)
-    /// ラベルの幅 (約100pt) + カーソルからのずらし (16pt) が収まる広さにする
-    private let margin: CGFloat = 140
+    /// ウインドウがラベルより小さいときや、画面の端に寄せたラベルがウインドウの外に
+    /// 出るときのために、ラベルの幅 (最大で約170pt) が収まる広さにする
+    private let margin: CGFloat = 200
 
     private func obtainWindow() -> NSWindow {
         if let window { return window }
@@ -196,7 +207,7 @@ final class OverlayController {
         return w
     }
 
-    func show(windowRectCG rect: CGRect, mouse: NSPoint) {
+    func show(windowRectCG rect: CGRect) {
         let target = toNSRect(rect)
         let frame = target.insetBy(dx: -margin, dy: -margin)
         let w = obtainWindow()
@@ -205,19 +216,15 @@ final class OverlayController {
         view.frame = NSRect(origin: .zero, size: frame.size)
         view.windowOrigin = frame.origin
         view.targetRectScreen = target
-        view.mouseScreen = mouse
-        view.sizeText = "\(Int(rect.width.rounded())) × \(Int(rect.height.rounded()))"
+        let width = Int(rect.width.rounded())
+        let height = Int(rect.height.rounded())
+        view.sizeText = "\(width) × \(height)\n\(sizeDescription(width: width, height: height))"
         if w.frame != frame {
             w.setFrame(frame, display: true)
         } else {
             view.needsDisplay = true
         }
         if !w.isVisible { w.orderFrontRegardless() }
-    }
-
-    func updateMouse(_ mouse: NSPoint) {
-        view.mouseScreen = mouse
-        view.needsDisplay = true
     }
 
     func hide() {
@@ -245,10 +252,6 @@ final class ResizeTracker {
         // ホバーでは表示しない (縁をなぞるたびに出て目がちらつくため)。
         // 表示はドラッグで実際にサイズが変わってから、マウスを離すまで。
         addMonitor(.leftMouseDown) { [weak self] _ in self?.handleMouseDown() }
-        addMonitor(.leftMouseDragged) { [weak self] _ in
-            guard let self, self.hudVisible else { return }
-            self.overlay.updateMouse(NSEvent.mouseLocation)
-        }
         addMonitor(.leftMouseUp) { [weak self] _ in self?.handleMouseUp() }
     }
 
@@ -278,10 +281,14 @@ final class ResizeTracker {
         let limit = wins.firstIndex { $0.bounds.contains(cg) }.map { $0 + 1 } ?? wins.count
         let candidates = wins.prefix(limit)
         // 1) 点が内側にあり、かつ縁に近いウインドウを優先
-        if let w = candidates.first(where: { $0.bounds.contains(cg) && isNearEdge(cgPoint: cg, of: $0.bounds) }) {
+        //    (角を広げた判定はここでは使わない。手前のウインドウの縁のすぐ外側をつかんだときに、
+        //    背面ウインドウの角を優先してしまわないようにするため)
+        if let w = candidates.first(where: {
+            $0.bounds.contains(cg) && isNearEdge(cgPoint: cg, of: $0.bounds, cornerTolerance: 0)
+        }) {
             return w
         }
-        // 2) 点がウインドウの外側でも、縁の帯の中にあるウインドウ
+        // 2) 点がウインドウの外側でも縁の帯の中にあるウインドウ、または角の丸みの内側に点があるウインドウ
         return candidates.first { isNearEdge(cgPoint: cg, of: $0.bounds) }
     }
 
@@ -315,7 +322,7 @@ final class ResizeTracker {
             guard win.bounds.size != startSize else { return }
             hudVisible = true
         }
-        overlay.show(windowRectCG: win.bounds, mouse: NSEvent.mouseLocation)
+        overlay.show(windowRectCG: win.bounds)
     }
 }
 
@@ -352,7 +359,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func showAbout() {
         let credits = NSAttributedString(
-            string: "ウインドウをマウスでリサイズしている間、ウインドウ全体を矩形で囲み、カーソルの近くにサイズ (幅 × 高さ) を表示するユーティリティです。",
+            string: "ウインドウをマウスでリサイズしている間、ウインドウ全体を矩形で囲み、その中央にサイズ (幅 × 高さ)、サイズの名称、アスペクト比を表示するユーティリティです。",
             attributes: [.font: NSFont.systemFont(ofSize: 11)]
         )
         NSApp.activate(ignoringOtherApps: true)
