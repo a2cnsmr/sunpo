@@ -80,8 +80,13 @@ security find-identity -v -p codesigning
 
 ## ファイル構成
 
-- `Sources/Sunpo/main.swift` — 本体
-- `Sources/Sunpo/SizeName.swift` — サイズの名称の一覧とアスペクト比の計算
+- `Sources/Sunpo/main.swift` — アプリ本体 (メニューバーと起動)
+- `Sources/SunpoHUD/` — サイズの表示。別のアプリからも使えるよう、ライブラリに分けている
+  - `ResizeTracker.swift` — マウスの監視と、リサイズ中のウインドウの追跡
+  - `WindowList.swift` — ウインドウの位置と大きさの取得、縁の判定
+  - `Overlay.swift` — 枠とサイズの描画
+  - `SizeName.swift` — サイズの名称の一覧とアスペクト比の計算
+- `Tests/SunpoHUDTests/` — `SunpoHUD` のテスト (`swift test` で実行)
 - `Sources/Sunpo/UpdateCheck.swift` — アップデートの確認 (GitHub の最新の正式版と比べる)
 - `Package.swift` — SwiftPM定義
 - `build_app.sh` — ビルド＆アプリ化スクリプト (アイコン埋め込み・署名つき)
