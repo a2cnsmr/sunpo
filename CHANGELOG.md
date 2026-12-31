@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/a2cnsmr/sunpo/compare/v0.3.0...v0.4.0) (2026-12-31)
+
+
+### 新機能
+
+* サイズ表示をほかのアプリから使えるライブラリに分ける ([#10](https://github.com/a2cnsmr/sunpo/issues/10)) ([03b2cdf](https://github.com/a2cnsmr/sunpo/commit/03b2cdf0058698fe1e75cf1e6b6988023345ea8e))
+
 ## [0.3.0](https://github.com/a2cnsmr/sunpo/compare/v0.2.0...v0.3.0) (2026-12-27)
 
 
